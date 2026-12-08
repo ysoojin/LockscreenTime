@@ -1,4 +1,4 @@
-# LockscreenTimeSize 0.3.2 (experimental)
+# LockscreenTimeSize 0.3.3 (experimental)
 
 iOS 17.0 이상 잠금화면 시계 및 날짜 배율/위치 조절. 기본 폰트를 유지하고 UIView transform을 사용합니다.
 
@@ -16,7 +16,7 @@ RootHide 전용입니다. PreferenceLoader 필요.
 - DateScale: 0.3~1.5, 기본 1.0.
 - DateOffsetX: ±150 pt, DateOffsetY: ±250 pt.
 - X 양수는 오른쪽, Y 양수는 아래쪽. 기본 위치 0.
-- 변경 후 리스프링.
+- 변경 후 설정 하단 Respring 버튼을 누르고 확인하세요. 시스템 서비스가 지원되지 않으면 탈옥 도구에서 수동 리스프링하세요.
 
 ## 수동 빌드
 RootHide Theos와 패치된 iOS 16.5 SDK 및 Preferences 헤더 필요.

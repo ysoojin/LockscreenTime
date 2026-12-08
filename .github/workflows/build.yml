@@ -47,7 +47,7 @@ jobs:
           done
       - uses: actions/upload-artifact@v4
         with:
-          name: LockscreenTimeSize-0.3.2-roothide
+          name: LockscreenTimeSize-0.3.3-roothide
           path: packages/*.deb
           if-no-files-found: error
       - name: Publish GitHub Release
@@ -62,5 +62,5 @@ jobs:
           if gh release view "$tag" >/dev/null 2>&1; then
             gh release upload "$tag" packages/*.deb --clobber
           else
-            gh release create "$tag" packages/*.deb --target "$GITHUB_SHA" --title "LockscreenTimeSize $tag" --notes "RootHide only. Clock and date scale range expanded to 30–150%. Existing settings retained."
+            gh release create "$tag" packages/*.deb --target "$GITHUB_SHA" --title "LockscreenTimeSize $tag" --notes "RootHide only. Added a Respring button with confirmation in Settings. Clock and date scale remains 30–150%. Existing settings retained."
           fi
