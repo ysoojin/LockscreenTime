@@ -7,36 +7,27 @@ permissions:
   contents: read
 jobs:
   build:
+    name: RootHide
     runs-on: macos-15
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - scheme: rootless
-            theos_repo: https://github.com/theos/theos.git
-            architecture: iphoneos-arm64
-          - scheme: roothide
-            theos_repo: https://github.com/roothide/theos.git
-            architecture: iphoneos-arm64e
     steps:
       - uses: actions/checkout@v4
       - name: Install build dependencies
         run: brew install ldid xz
-      - name: Set up Theos
+      - name: Set up RootHide Theos and patched SDK
         run: |
-          git clone --recursive "${{ matrix.theos_repo }}" "$RUNNER_TEMP/theos"
+          git clone --recursive https://github.com/roothide/theos.git "$RUNNER_TEMP/theos"
           echo "THEOS=$RUNNER_TEMP/theos" >> "$GITHUB_ENV"
           git clone --depth 1 https://github.com/theos/sdks.git "$RUNNER_TEMP/sdks"
           mkdir -p "$RUNNER_TEMP/theos/sdks"
-          cp -R "$RUNNER_TEMP/sdks/"*.sdk "$RUNNER_TEMP/theos/sdks/"
-      - name: Build package
+          cp -R "$RUNNER_TEMP/sdks/iPhoneOS16.5.sdk" "$RUNNER_TEMP/theos/sdks/"
+          test -f "$RUNNER_TEMP/theos/sdks/iPhoneOS16.5.sdk/System/Library/PrivateFrameworks/Preferences.framework/Preferences.tbd"
+      - name: Build RootHide package
         run: |
-          sed -i '' 's/^Architecture:.*/Architecture: ${{ matrix.architecture }}/' control
-          make clean THEOS_PACKAGE_SCHEME=${{ matrix.scheme }}
-          make package FINALPACKAGE=1 THEOS_PACKAGE_SCHEME=${{ matrix.scheme }}
+          make clean THEOS_PACKAGE_SCHEME=roothide TARGET=iphone:clang:16.5:17.0
+          make package FINALPACKAGE=1 THEOS_PACKAGE_SCHEME=roothide TARGET=iphone:clang:16.5:17.0
           ls -l packages/*.deb
       - uses: actions/upload-artifact@v4
         with:
-          name: LockscreenTimeSize-0.3.0-${{ matrix.scheme }}
+          name: LockscreenTimeSize-0.3.0-roothide
           path: packages/*.deb
           if-no-files-found: error

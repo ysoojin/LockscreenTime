@@ -1,6 +1,6 @@
-THEOS_PACKAGE_SCHEME ?= roothide
+THEOS_PACKAGE_SCHEME = roothide
 ARCHS = arm64e
-TARGET = iphone:clang:latest:17.0
+TARGET = iphone:clang:16.5:17.0
 INSTALL_TARGET_PROCESSES = SpringBoard
 include $(THEOS)/makefiles/common.mk
 TWEAK_NAME = LockscreenTimeSize
