@@ -32,10 +32,10 @@ static void ReadSettings(void) {
     if ([e isKindOfClass:NSNumber.class]) enabled = [e boolValue];
     id d = CFBridgingRelease(CFPreferencesCopyAppValue(CFSTR("DateEnabled"), domain));
     if ([d isKindOfClass:NSNumber.class]) dateEnabled = [d boolValue];
-    dateScale = ReadNumber(CFSTR("DateScale"), domain, 1.0, 0.5, 1.5);
+    dateScale = ReadNumber(CFSTR("DateScale"), domain, 1.0, 0.3, 1.5);
     dateX = ReadNumber(CFSTR("DateOffsetX"), domain, 0, -150, 150);
     dateY = ReadNumber(CFSTR("DateOffsetY"), domain, 0, -250, 250);
-    scale = ReadNumber(CFSTR("Scale"), domain, 0.8, 0.5, 1.5);
+    scale = ReadNumber(CFSTR("Scale"), domain, 0.8, 0.3, 1.5);
     offsetX = ReadNumber(CFSTR("OffsetX"), domain, 0, -150, 150);
     offsetY = ReadNumber(CFSTR("OffsetY"), domain, 0, -250, 250);
 }

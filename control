@@ -1,6 +1,6 @@
 Package: com.ysoojin.lockscreentimesize
 Name: LockscreenTimeSize
-Version: 0.3.1
+Version: 0.3.2
 Architecture: iphoneos-arm64e
 Description: Scale and position the native lock screen clock and date without loading custom fonts.
 Maintainer: ysoojin
