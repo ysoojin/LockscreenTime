@@ -1,0 +1,9 @@
+Package: com.local.lockscreentimesize
+Name: LockscreenTimeSize
+Version: 0.3.0
+Architecture: iphoneos-arm64e
+Description: Scale and position the native lock screen clock and date without loading custom fonts.
+Maintainer: Local Developer
+Author: Local Developer
+Section: Tweaks
+Depends: mobilesubstrate, preferenceloader, firmware (>= 17.0)

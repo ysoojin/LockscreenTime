@@ -1,0 +1,8 @@
+include $(THEOS)/makefiles/common.mk
+BUNDLE_NAME = LockscreenTimeSizePrefs
+LockscreenTimeSizePrefs_FILES = LTSRootListController.m
+LockscreenTimeSizePrefs_FRAMEWORKS = UIKit
+LockscreenTimeSizePrefs_PRIVATE_FRAMEWORKS = Preferences
+LockscreenTimeSizePrefs_INSTALL_PATH = /Library/PreferenceBundles
+LockscreenTimeSizePrefs_CFLAGS = -fobjc-arc
+include $(THEOS_MAKE_PATH)/bundle.mk
