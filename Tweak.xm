@@ -26,7 +26,7 @@ static CGFloat ReadNumber(CFStringRef key, CFStringRef domain, CGFloat fallback,
 }
 
 static void ReadSettings(void) {
-    CFStringRef domain = CFSTR("com.local.lockscreentimesize");
+    CFStringRef domain = CFSTR("com.ysoojin.lockscreentimesize");
     CFPreferencesAppSynchronize(domain);
     id e = CFBridgingRelease(CFPreferencesCopyAppValue(CFSTR("Enabled"), domain));
     if ([e isKindOfClass:NSNumber.class]) enabled = [e boolValue];

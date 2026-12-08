@@ -6,4 +6,5 @@ LockscreenTimeSizePrefs_FRAMEWORKS = UIKit
 LockscreenTimeSizePrefs_PRIVATE_FRAMEWORKS = Preferences
 LockscreenTimeSizePrefs_INSTALL_PATH = /Library/PreferenceBundles
 LockscreenTimeSizePrefs_CFLAGS = -fobjc-arc
+LockscreenTimeSizePrefs_RESOURCE_DIRS = Resources
 include $(THEOS_MAKE_PATH)/bundle.mk

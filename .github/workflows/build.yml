@@ -12,7 +12,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Install build dependencies
-        run: brew install ldid xz
+        run: brew install ldid xz dpkg
       - name: Set up RootHide Theos and patched SDK
         run: |
           git clone --recursive https://github.com/roothide/theos.git "$RUNNER_TEMP/theos"
@@ -26,8 +26,27 @@ jobs:
           make clean THEOS_PACKAGE_SCHEME=roothide TARGET=iphone:clang:16.5:17.0
           make package FINALPACKAGE=1 THEOS_PACKAGE_SCHEME=roothide TARGET=iphone:clang:16.5:17.0
           ls -l packages/*.deb
+      - name: Verify packaged Settings files
+        run: |
+          set -eu
+          for deb in packages/*.deb; do
+            dpkg-deb -f "$deb" Package Architecture Version
+            test "$(dpkg-deb -f "$deb" Package)" = com.ysoojin.lockscreentimesize
+            test "$(dpkg-deb -f "$deb" Architecture)" = iphoneos-arm64e
+            dest="$(mktemp -d)"
+            dpkg-deb -x "$deb" "$dest"
+            entry="$(find "$dest" -path '*/Library/PreferenceLoader/Preferences/LockscreenTimeSize.plist' -print -quit)"
+            bundle="$(find "$dest" -type d -name LockscreenTimeSizePrefs.bundle -print -quit)"
+            test -n "$entry"
+            test -n "$bundle"
+            test -f "$bundle/LockscreenTimeSizePrefs"
+            test -f "$bundle/Info.plist"
+            test -f "$bundle/Root.plist"
+            plutil -lint "$entry" "$bundle/Info.plist" "$bundle/Root.plist"
+            file "$bundle/LockscreenTimeSizePrefs"
+          done
       - uses: actions/upload-artifact@v4
         with:
-          name: LockscreenTimeSize-0.3.0-roothide
+          name: LockscreenTimeSize-0.3.1-roothide
           path: packages/*.deb
           if-no-files-found: error

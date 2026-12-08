@@ -10,3 +10,8 @@ LockscreenTimeSize_FRAMEWORKS = UIKit CoreFoundation
 include $(THEOS_MAKE_PATH)/tweak.mk
 SUBPROJECTS += prefs
 include $(THEOS_MAKE_PATH)/aggregate.mk
+
+# Ensure the loader entry is staged explicitly, before RootHide packaging.
+after-stage::
+	$(ECHO_NOTHING)mkdir -p "$(THEOS_STAGING_DIR)/Library/PreferenceLoader/Preferences"$(ECHO_END)
+	$(ECHO_NOTHING)cp layout/Library/PreferenceLoader/Preferences/LockscreenTimeSize.plist "$(THEOS_STAGING_DIR)/Library/PreferenceLoader/Preferences/LockscreenTimeSize.plist"$(ECHO_END)
