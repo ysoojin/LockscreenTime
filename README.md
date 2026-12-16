@@ -1,4 +1,4 @@
-# LockscreenTimeSize 0.3.5 (experimental)
+# LockscreenTimeMod 0.3.6 (experimental)
 
 iOS 17.0 이상 잠금화면 시계 글꼴 선택 및 시계/날짜 배율·위치 조절. 글꼴을 선택하지 않으면 iOS 기본 글꼴을 유지하며 배율과 위치는 UIView transform을 사용합니다.
 
@@ -6,6 +6,7 @@ iOS 17.0 이상 잠금화면 시계 글꼴 선택 및 시계/날짜 배율·위�
 [Releases](https://github.com/ysoojin/LockscreenTime/releases)에서 RootHide DEB를 다운로드할 수 있습니다 (자동 빌드 성공 후 공개).
 [Actions](https://github.com/ysoojin/LockscreenTime/actions)에서 Build DEB 실행을 선택한 뒤 RootHide artifact ZIP을 내려받아 압축 해제하고 DEB를 설치합니다.
 RootHide 전용입니다. PreferenceLoader 필요.
+0.3.6부터 표시 이름은 LockscreenTimeMod입니다. 기존 LockscreenTimeSize의 패키지 ID 및 환경설정을 그대로 사용하므로 덮어쓰기 업데이트할 수 있습니다.
 패키지 ID: `com.ysoojin.lockscreentimesize`. 이전 `com.local.lockscreentimesize` 패키지는 제거 후 설치하세요. 기존 설정은 새 도메인에 자동 이전되지 않습니다. 설치 후 설정 앱을 완전히 종료하고 다시 실행하세요. 설정이 보이지 않으면 RootHide PreferenceLoader 및 설정 앱의 트윅 주입 여부를 확인하세요.
 
 ## 설정

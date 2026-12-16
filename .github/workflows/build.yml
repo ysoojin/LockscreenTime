@@ -35,6 +35,8 @@ jobs:
             dpkg-deb -f "$deb" Package Architecture Version
             test "$(dpkg-deb -f "$deb" Package)" = com.ysoojin.lockscreentimesize
             test "$(dpkg-deb -f "$deb" Architecture)" = iphoneos-arm64e
+            test "$(dpkg-deb -f "$deb" Name)" = LockscreenTimeMod
+            test "$(dpkg-deb -f "$deb" Version)" = 0.3.6
             dest="$(mktemp -d)"
             dpkg-deb -x "$deb" "$dest"
             entry="$(find "$dest" -path '*/Library/PreferenceLoader/Preferences/LockscreenTimeSize.plist' -print -quit)"
@@ -45,11 +47,14 @@ jobs:
             test -f "$bundle/Info.plist"
             test -f "$bundle/Root.plist"
             plutil -lint "$entry" "$bundle/Info.plist" "$bundle/Root.plist"
+            test "$(/usr/libexec/PlistBuddy -c 'Print :entry:label' "$entry")" = LockscreenTimeMod
+            test "$(/usr/libexec/PlistBuddy -c 'Print :title' "$bundle/Root.plist")" = LockscreenTimeMod
+            test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$bundle/Info.plist")" = 0.3.6
             file "$bundle/LockscreenTimeSizePrefs"
           done
       - uses: actions/upload-artifact@v4
         with:
-          name: LockscreenTimeSize-0.3.5-roothide
+          name: LockscreenTimeMod-0.3.6-roothide
           path: packages/*.deb
           if-no-files-found: error
       - name: Publish GitHub Release
@@ -64,5 +69,5 @@ jobs:
           if gh release view "$tag" >/dev/null 2>&1; then
             gh release upload "$tag" packages/*.deb --clobber
           else
-            gh release create "$tag" packages/*.deb --target "$GITHUB_SHA" --title "LockscreenTimeSize $tag" --notes "RootHide only. Added TTF/OTF font import and improved SpringBoard respring requests. Existing scale and position settings retained. Requires device testing."
+            gh release create "$tag" packages/*.deb --target "$GITHUB_SHA" --title "LockscreenTimeMod $tag" --notes "RootHide only. Renamed to LockscreenTimeMod; existing package ID retained. Includes TTF/OTF import and improved respring requests. Existing scale and position settings retained. Requires device testing."
           fi
