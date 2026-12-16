@@ -3,6 +3,8 @@
 #import <objc/runtime.h>
 #import <objc/message.h>
 #import <math.h>
+#import <stdlib.h>
+#import "LTSShared.h"
 
 static BOOL enabled = YES;
 static CGFloat scale = 0.8;
@@ -28,7 +30,7 @@ static CGFloat ReadNumber(CFStringRef key, CFStringRef domain, CGFloat fallback,
 }
 
 static void ReadSettings(void) {
-    CFStringRef domain = CFSTR("com.ysoojin.lockscreentimesize");
+    CFStringRef domain = LTS_DOMAIN;
     CFPreferencesAppSynchronize(domain);
     id e = CFBridgingRelease(CFPreferencesCopyAppValue(CFSTR("Enabled"), domain));
     if ([e isKindOfClass:NSNumber.class]) enabled = [e boolValue];
@@ -37,9 +39,20 @@ static void ReadSettings(void) {
     dateScale = ReadNumber(CFSTR("DateScale"), domain, 1.0, 0.3, 1.5);
     dateX = ReadNumber(CFSTR("DateOffsetX"), domain, 0, -150, 150);
     dateY = ReadNumber(CFSTR("DateOffsetY"), domain, 0, -250, 250);
-    id fontName = CFBridgingRelease(CFPreferencesCopyAppValue(CFSTR("ClockFontName"), domain));
-    if ([fontName isKindOfClass:NSString.class] && [fontName length] &&
-        [UIFont fontWithName:fontName size:24.0]) clockFontName = [fontName copy];
+    id fontName = CFBridgingRelease(CFPreferencesCopyAppValue(LTS_FONT_NAME, domain));
+    id fontFile = CFBridgingRelease(CFPreferencesCopyAppValue(LTS_FONT_FILE, domain));
+    if (enabled && [fontName isKindOfClass:NSString.class] && [fontName length]) {
+        BOOL available = YES;
+        if (fontFile) {
+            NSURL *url = LTSFontFileURL(fontFile);
+            available = [LTSFontNames(url) containsObject:fontName];
+            if (available) {
+                // Register only the selected file in this process. Do not register systemwide.
+                available = CTFontManagerRegisterFontsForURL((__bridge CFURLRef)url, kCTFontManagerScopeProcess, NULL);
+            }
+        }
+        if (available && [UIFont fontWithName:fontName size:24.0]) clockFontName = [fontName copy];
+    }
     scale = ReadNumber(CFSTR("Scale"), domain, 0.8, 0.3, 1.5);
     offsetX = ReadNumber(CFSTR("OffsetX"), domain, 0, -150, 150);
     offsetY = ReadNumber(CFSTR("OffsetY"), domain, 0, -250, 250);
@@ -195,10 +208,37 @@ static UIView *FindDateView(UIView *container) {
 %end
 %end
 
+// Darwin notifications alone are not authorization: consume a fresh, explicit
+// request from the shared preference domain before restarting this process.
+static void RespringRequested(CFNotificationCenterRef center, void *observer,
+                              CFStringRef name, const void *object, CFDictionaryRef info) {
+    dispatch_async(dispatch_get_main_queue(), ^{
+        CFPreferencesAppSynchronize(LTS_DOMAIN);
+        id request = CFBridgingRelease(CFPreferencesCopyAppValue(LTS_RESPRING_REQUEST, LTS_DOMAIN));
+        if (![request isKindOfClass:NSDictionary.class]) return;
+        id token = request[@"token"], date = request[@"date"];
+        if (![token isKindOfClass:NSString.class] || ![[NSUUID alloc] initWithUUIDString:token] ||
+            ![date isKindOfClass:NSDate.class]) return;
+        NSTimeInterval age = -[date timeIntervalSinceNow];
+        if (age < 0 || age > 15) return;
+        CFPreferencesSetAppValue(LTS_RESPRING_REQUEST, NULL, LTS_DOMAIN);
+        if (!CFPreferencesAppSynchronize(LTS_DOMAIN)) return;
+
+        // Use the system's relaunch action first; if it is unavailable or ignored,
+        // exit only this SpringBoard process so launchd can relaunch it.
+        LTSRequestSystemRespring();
+        dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 3 * NSEC_PER_SEC), dispatch_get_main_queue(), ^{
+            exit(0);
+        });
+    });
+}
+
 %ctor {
     @autoreleasepool {
         if (![[NSBundle mainBundle].bundleIdentifier isEqualToString:@"com.apple.springboard"]) return;
         ReadSettings();
+        CFNotificationCenterAddObserver(CFNotificationCenterGetDarwinNotifyCenter(), NULL, RespringRequested,
+            LTS_RESPRING_NOTIFICATION, NULL, CFNotificationSuspensionBehaviorDeliverImmediately);
         Class display = NSClassFromString(@"CSProminentDisplayView");
         if (display && [display isSubclassOfClass:UIView.class]) {
             %init(DateHooks, CSProminentDisplayView=display);

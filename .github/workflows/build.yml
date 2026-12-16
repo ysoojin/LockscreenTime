@@ -49,7 +49,7 @@ jobs:
           done
       - uses: actions/upload-artifact@v4
         with:
-          name: LockscreenTimeSize-0.3.4-roothide
+          name: LockscreenTimeSize-0.3.5-roothide
           path: packages/*.deb
           if-no-files-found: error
       - name: Publish GitHub Release
@@ -64,5 +64,5 @@ jobs:
           if gh release view "$tag" >/dev/null 2>&1; then
             gh release upload "$tag" packages/*.deb --clobber
           else
-            gh release create "$tag" packages/*.deb --target "$GITHUB_SHA" --title "LockscreenTimeSize $tag" --notes "RootHide only. Added experimental clock font selection and reset in Settings. Existing scale and position settings retained. Requires device testing."
+            gh release create "$tag" packages/*.deb --target "$GITHUB_SHA" --title "LockscreenTimeSize $tag" --notes "RootHide only. Added TTF/OTF font import and improved SpringBoard respring requests. Existing scale and position settings retained. Requires device testing."
           fi
