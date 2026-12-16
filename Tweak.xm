@@ -1,6 +1,7 @@
 #import <UIKit/UIKit.h>
 #import <CoreFoundation/CoreFoundation.h>
 #import <objc/runtime.h>
+#import <objc/message.h>
 #import <math.h>
 
 static BOOL enabled = YES;
@@ -10,6 +11,7 @@ static CGFloat offsetY = 0.0;
 static BOOL dateEnabled = YES;
 static CGFloat dateScale = 1.0, dateX = 0, dateY = 0;
 static char stateKey;
+static NSString *clockFontName;
 
 @interface LTSScaleState : NSObject
 @property(nonatomic) CGAffineTransform baseline;
@@ -35,6 +37,9 @@ static void ReadSettings(void) {
     dateScale = ReadNumber(CFSTR("DateScale"), domain, 1.0, 0.3, 1.5);
     dateX = ReadNumber(CFSTR("DateOffsetX"), domain, 0, -150, 150);
     dateY = ReadNumber(CFSTR("DateOffsetY"), domain, 0, -250, 250);
+    id fontName = CFBridgingRelease(CFPreferencesCopyAppValue(CFSTR("ClockFontName"), domain));
+    if ([fontName isKindOfClass:NSString.class] && [fontName length] &&
+        [UIFont fontWithName:fontName size:24.0]) clockFontName = [fontName copy];
     scale = ReadNumber(CFSTR("Scale"), domain, 0.8, 0.3, 1.5);
     offsetX = ReadNumber(CFSTR("OffsetX"), domain, 0, -150, 150);
     offsetY = ReadNumber(CFSTR("OffsetY"), domain, 0, -250, 250);
@@ -58,10 +63,96 @@ static void ApplyTransform(UIView *view, CGFloat scale, CGFloat offsetX, CGFloat
     view.transform = state.applied;
 }
 
+// Change the face at the existing point size; never replace or redraw the clock.
+static UIFont *SelectedFont(UIFont *original) {
+    if (![original isKindOfClass:UIFont.class] || !clockFontName.length ||
+        [original.fontName isEqualToString:clockFontName]) return original;
+    return [UIFont fontWithName:clockFontName size:original.pointSize] ?: original;
+}
+
+static void ApplyLabelFont(UILabel *label) {
+    NSAttributedString *text = label.attributedText;
+    UIFont *original = label.font;
+    if (text.length) {
+        NSMutableAttributedString *updated = [text mutableCopy];
+        __block BOOL changed = NO;
+        [text enumerateAttribute:NSFontAttributeName inRange:NSMakeRange(0, text.length)
+            options:0 usingBlock:^(id value, NSRange range, __unused BOOL *stop) {
+                // A private renderer may supply a non-UIFont attribute. Leave it alone.
+                if (value && ![value isKindOfClass:UIFont.class]) return;
+                UIFont *source = value ?: original;
+                UIFont *font = SelectedFont(source);
+                if (font && ![font isEqual:source]) {
+                    [updated addAttribute:NSFontAttributeName value:font range:range];
+                    changed = YES;
+                }
+            }];
+        if (changed) label.attributedText = updated;
+    } else {
+        UIFont *font = SelectedFont(original);
+        if (font && ![font isEqual:original]) label.font = font;
+    }
+}
+
+static BOOL HasObjectGetter(id object, SEL selector) {
+    if (![object respondsToSelector:selector]) return NO;
+    NSMethodSignature *signature = [object methodSignatureForSelector:selector];
+    return signature && signature.numberOfArguments == 2 && signature.methodReturnType[0] == '@';
+}
+
+static void ApplyClockFont(UIView *clock) {
+    if (!enabled || !clockFontName.length || ![NSThread isMainThread]) return;
+
+    // Prefer the clock's own textLabel, if the runtime exposes one.
+    SEL textLabelSEL = NSSelectorFromString(@"textLabel");
+    if (HasObjectGetter(clock, textLabelSEL)) {
+        id candidate = ((id (*)(id, SEL))objc_msgSend)(clock, textLabelSEL);
+        if ([candidate isKindOfClass:UIView.class] &&
+            candidate != clock && [candidate isDescendantOfView:clock]) {
+            if ([candidate isKindOfClass:UILabel.class]) {
+                ApplyLabelFont((UILabel *)candidate);
+                return;
+            }
+            // Only use a non-UILabel renderer when its font API is compatible.
+            SEL getter = NSSelectorFromString(@"font");
+            SEL setter = NSSelectorFromString(@"setFont:");
+            if (HasObjectGetter(candidate, getter) && [candidate respondsToSelector:setter]) {
+                NSMethodSignature *signature = [candidate methodSignatureForSelector:setter];
+                if (signature && signature.numberOfArguments == 3 &&
+                    signature.methodReturnType[0] == 'v' &&
+                    [signature getArgumentTypeAtIndex:2][0] == '@') {
+                    id current = ((id (*)(id, SEL))objc_msgSend)(candidate, getter);
+                    if ([current isKindOfClass:UIFont.class]) {
+                        UIFont *font = SelectedFont(current);
+                        if (font && ![font isEqual:current])
+                            ((void (*)(id, SEL, id))objc_msgSend)(candidate, setter, font);
+                        return;
+                    }
+                }
+            }
+        }
+    }
+
+    // Otherwise restrict changes to numeric text labels in this clock subtree.
+    NSMutableArray<UIView *> *nodes = [NSMutableArray arrayWithObject:clock];
+    while (nodes.count) {
+        UIView *view = nodes.lastObject;
+        [nodes removeLastObject];
+        if ([view isKindOfClass:UILabel.class]) {
+            UILabel *label = (UILabel *)view;
+            NSString *text = label.attributedText.string ?: label.text;
+            if (text.length && [text rangeOfCharacterFromSet:NSCharacterSet.decimalDigitCharacterSet].location != NSNotFound)
+                ApplyLabelFont(label);
+        }
+        [nodes addObjectsFromArray:view.subviews];
+    }
+}
+
 %group ClockHooks
 %hook CSProminentTimeView
 - (void)layoutSubviews {
     %orig;
+    ApplyClockFont((UIView *)self);
     ApplyTransform((UIView *)self, scale, offsetX, offsetY);
 }
 %end
