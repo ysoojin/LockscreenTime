@@ -6,7 +6,7 @@ include $(THEOS)/makefiles/common.mk
 TWEAK_NAME = LockscreenTimeSize
 LockscreenTimeSize_FILES = Tweak.xm
 LockscreenTimeSize_CFLAGS = -fobjc-arc
-LockscreenTimeSize_FRAMEWORKS = UIKit CoreFoundation
+LockscreenTimeSize_FRAMEWORKS = UIKit CoreFoundation CoreText
 include $(THEOS_MAKE_PATH)/tweak.mk
 SUBPROJECTS += prefs
 include $(THEOS_MAKE_PATH)/aggregate.mk
