@@ -37,7 +37,9 @@ static inline NSArray<NSString *> *LTSFontNames(NSURL *url) {
         ![url getResourceValue:&symlink forKey:NSURLIsSymbolicLinkKey error:NULL] ||
         !regular.boolValue || symlink.boolValue || !size.unsignedLongLongValue ||
         size.unsignedLongLongValue > LTS_MAX_FONT_BYTES) return @[];
-    if (!CTFontManagerIsSupportedFont((__bridge CFURLRef)url)) return @[];
+    // CTFontManagerIsSupportedFont is macOS-only. On iOS, parsing descriptors
+    // validates that CoreText recognizes the file; an empty result is rejected.
+    if (!LTSAllowedExtension(url.pathExtension)) return @[];
     NSArray *descriptors = CFBridgingRelease(CTFontManagerCreateFontDescriptorsFromURL((__bridge CFURLRef)url));
     NSMutableArray<NSString *> *names = [NSMutableArray array];
     for (id descriptor in descriptors) {
